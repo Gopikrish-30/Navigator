@@ -64,6 +64,23 @@ if (process.env.CLEAN_START === '1') {
 
 app.setName('Navigator');
 
+// Optional: disable hardware acceleration to reduce GPU helper processes / memory.
+// Enable by setting DISABLE_HW_ACCELERATION=1 in the environment (or true).
+const _disableHw =
+  process.env.DISABLE_HW_ACCELERATION === '1' || process.env.DISABLE_HW_ACCELERATION === 'true';
+if (_disableHw) {
+  try {
+    app.disableHardwareAcceleration();
+    console.log('[Main] Hardware acceleration disabled by DISABLE_HW_ACCELERATION');
+  } catch (err) {
+    console.warn('[Main] Failed to disable hardware acceleration:', err);
+  }
+}
+
+// Optional: enable periodic memory logging to help detect leaks.
+// Turn on with ENABLE_MEMORY_LOGGING=1.
+let __memoryLogInterval: NodeJS.Timeout | null = null;
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const envPath = app.isPackaged
@@ -319,6 +336,26 @@ if (!gotTheLock) {
       startThoughtStreamServer();
     }
 
+    // Start optional memory logging (env: ENABLE_MEMORY_LOGGING=1)
+    if (process.env.ENABLE_MEMORY_LOGGING === '1') {
+      try {
+        const collector = getLogCollector();
+        __memoryLogInterval = setInterval(() => {
+          try {
+            const metrics = app.getAppMetrics();
+            for (const metric of metrics) {
+              collector.log('INFO', 'main', `[memory] pid=${metric.pid} type=${metric.type} workingSetSize=${metric.memory.workingSetSize}kB`);
+            }
+          } catch (err) {
+            console.error('[Main] Memory log failed:', err);
+          }
+        }, 30000);
+        console.log('[Main] Periodic memory logging enabled (30s)');
+      } catch (err) {
+        console.error('[Main] Failed to start memory logging:', err);
+      }
+    }
+
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {
         createWindow();
@@ -340,6 +377,11 @@ app.on('before-quit', () => {
   oauthBrowserFlow.dispose();
   closeStorage();
   shutdownLogCollector();
+  if (__memoryLogInterval) {
+    clearInterval(__memoryLogInterval);
+    __memoryLogInterval = null;
+    console.log('[Main] Cleared memory logging interval');
+  }
 });
 
 if (process.platform === 'win32' && !app.isPackaged) {

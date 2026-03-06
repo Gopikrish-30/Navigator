@@ -262,6 +262,7 @@ export function ExecutionPage() {
     if (!open) {
       setPendingFollowUp(null);
       setSettingsInitialTab('providers');
+      speechInput.recheckConfiguration();
     }
   };
 

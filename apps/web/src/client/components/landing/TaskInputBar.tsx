@@ -24,6 +24,7 @@ interface TaskInputBarProps {
   autoFocus?: boolean;
   onOpenSpeechSettings?: () => void;
   onOpenModelSettings?: () => void;
+  onSpeechConfigChanged?: boolean;
   hideModelWhenNoModel?: boolean;
   autoSubmitOnTranscription?: boolean;
   toolbarLeft?: ReactNode;
@@ -41,6 +42,7 @@ export function TaskInputBar({
   autoFocus = false,
   onOpenSpeechSettings,
   onOpenModelSettings,
+  onSpeechConfigChanged,
   hideModelWhenNoModel = false,
   autoSubmitOnTranscription = true,
   toolbarLeft,
@@ -77,6 +79,12 @@ export function TaskInputBar({
       console.error('[Speech] Error:', error.message);
     },
   });
+
+  useEffect(() => {
+    if (onSpeechConfigChanged) {
+      speechInput.recheckConfiguration();
+    }
+  }, [onSpeechConfigChanged]); // eslint-disable-line react-hooks/exhaustive-deps -- recheck only on prop change
 
   useEffect(() => {
     if (autoFocus && textareaRef.current) {

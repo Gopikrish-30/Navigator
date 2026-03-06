@@ -27,6 +27,7 @@ const USE_CASE_KEYS = [
 export function HomePage() {
   const [prompt, setPrompt] = useState('');
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
+  const [speechConfigChanged, setSpeechConfigChanged] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState<
     'providers' | 'voice' | 'skills' | 'connectors'
   >('providers');
@@ -94,6 +95,7 @@ export function HomePage() {
     setShowSettingsDialog(open);
     if (!open) {
       setSettingsInitialTab('providers');
+      setSpeechConfigChanged((prev) => !prev);
     }
   };
 
@@ -172,6 +174,7 @@ export function HomePage() {
                 autoFocus={true}
                 onOpenSpeechSettings={handleOpenSpeechSettings}
                 onOpenModelSettings={handleOpenModelSettings}
+                onSpeechConfigChanged={speechConfigChanged}
                 hideModelWhenNoModel={true}
                 toolbarLeft={
                   <PlusMenu

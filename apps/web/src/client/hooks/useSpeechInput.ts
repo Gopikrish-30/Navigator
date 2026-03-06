@@ -86,6 +86,7 @@ export function useSpeechInput(options: UseSpeechInputOptions = {}): UseSpeechIn
   cancelRecording: () => void;
   retry: () => Promise<void>;
   clearError: () => void;
+  recheckConfiguration: () => Promise<void>;
 } {
   const {
     onTranscriptionComplete,
@@ -434,6 +435,14 @@ export function useSpeechInput(options: UseSpeechInputOptions = {}): UseSpeechIn
     setState((prev) => ({ ...prev, error: null }));
   }, []);
 
+  /**
+   * Re-check if speech input is configured (call after settings change)
+   */
+  const recheckConfiguration = useCallback(async () => {
+    const configured = await navigatorApp.speechIsConfigured();
+    setState((prev) => ({ ...prev, isConfigured: configured }));
+  }, [navigatorApp]);
+
   // Handle Escape key to cancel recording
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -458,5 +467,6 @@ export function useSpeechInput(options: UseSpeechInputOptions = {}): UseSpeechIn
     cancelRecording,
     retry,
     clearError,
+    recheckConfiguration,
   };
 }
